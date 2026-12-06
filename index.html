@@ -2,7 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!--meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"-->
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content" />
+  
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f9fafc">
 <title>Pocket TeX</title>
@@ -31,12 +33,44 @@
   }
 }
 *{box-sizing:border-box}
-html,body{height:100%}
-body{
+html, body {
+  height: 100%;
+  width: 100%;
+  overflow: hidden; /* prevents whole-page scroll or shrinking drift */
+}
+
+body {
+  margin: 0;
+  position: fixed; /* locks the app shell to the visual viewport */
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  width: 100%;
+  height: 100%;
+  background: var(--desk);
+  color: var(--ink);
+  font: 15px/1.45 var(--sans);
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior: none;
+  touch-action: pan-x pan-y;
+}
+
+.panes {
+  position: relative;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  overflow: hidden;
+}
+  
+/*  html,body{height:100%}*/
+/*body{
   margin:0; display:grid; grid-template-rows:auto minmax(0,1fr) auto; height:100dvh;
   background:var(--desk); color:var(--ink); font:15px/1.45 var(--sans);
   -webkit-text-size-adjust:100%; overscroll-behavior:none;
-}
+}*/
 button,select,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -67,7 +101,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 svg.i.solid{fill:currentColor;stroke:none}
 
 /* panes */
-.panes{position:relative;min-height:0;display:grid}
+/*.panes{position:relative;min-height:0;display:grid}*/
 .pane{display:none;flex-direction:column;min-height:0;min-width:0}
 .pane.active{display:flex}
 #paneEdit{background:var(--surface)}
