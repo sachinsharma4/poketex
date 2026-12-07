@@ -10,7 +10,30 @@
 <script>tailwind.config = {corePlugins: {preflight: false}};</script>
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
 <style>
-  :root{
+/*:root{
+  --desk:#e6ebf2; --surface:#f9fafc; --surface2:#eceff5; --ink:#16233b; --muted:#566783;
+  --line:#c9d2e0; --accent:#2b59d9; --on-accent:#fff; --danger:#b4233a; --warn:#8a5a00; --ok:#12785a;
+  --shadow:0 1px 2px rgba(22,35,59,.18),0 6px 18px rgba(22,35,59,.14);
+  --mono:ui-monospace,"SF Mono","Cascadia Code",Menlo,Consolas,monospace;
+  --serif:"Latin Modern Roman","CMU Serif","Iowan Old Style",Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color-scheme:light;
+}
+:root[data-theme=dark]{
+  --desk:#0f1623; --surface:#172033; --surface2:#1e2940; --ink:#e1e8f4; --muted:#8d9bb5;
+  --line:#2a3752; --accent:#86a8ff; --on-accent:#0f1623; --danger:#ff8d9b; --warn:#f0c36a; --ok:#5fd3a8;
+  --shadow:0 1px 2px rgba(0,0,0,.5),0 8px 22px rgba(0,0,0,.45);
+  color-scheme:dark;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme=light]){
+    --desk:#0f1623; --surface:#172033; --surface2:#1e2940; --ink:#e1e8f4; --muted:#8d9bb5;
+    --line:#2a3752; --accent:#86a8ff; --on-accent:#0f1623; --danger:#ff8d9b; --warn:#f0c36a; --ok:#5fd3a8;
+    --shadow:0 1px 2px rgba(0,0,0,.5),0 8px 22px rgba(0,0,0,.45);
+    color-scheme:dark;
+  }
+}*/
+    :root{
   --desk:#f1f5f9;
   --surface:#ffffff;
   --surface2:#f8fafc;
@@ -78,7 +101,18 @@
     color-scheme:dark;
   }
 }
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; display:grid; grid-template-rows:auto minmax(0,1fr) auto; height:100dvh;
+  background:var(--desk); color:var(--ink); font:15px/1.45 var(--sans);
+  -webkit-text-size-adjust:100%; overscroll-behavior:none;
+}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
+
 /* top bar */
 .top{display:flex;align-items:center;gap:.4rem;padding:calc(env(safe-area-inset-top,0px) + .45rem) .6rem .45rem;
   padding-left:calc(env(safe-area-inset-left,0px) + .75rem);padding-right:calc(env(safe-area-inset-right,0px) + .6rem);
@@ -227,7 +261,7 @@ svg.lucide{display:block;flex:none}
 #paneLog{overflow:auto}
 .top>div{min-width:0;flex:1}
 .ptitle{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-/* ---- core chrome that must not depend on Tailwind ----  */
+/* ---- core chrome that must not depend on Tailwind ---- */
 #fileBtn{display:flex;align-items:center;gap:.5rem;width:100%;min-width:0;min-height:44px;padding:0 .75rem;border-radius:.6rem;background:var(--surface2);font:.875rem var(--mono);text-align:left}
 #fileBtn span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #fileBtn svg{width:16px;height:16px}
@@ -248,9 +282,7 @@ svg.lucide{display:block;flex:none}
 .fm-item:hover,.fm-item[aria-selected=true]{background:var(--surface2)}
 .fm-item .lucide-star{color:var(--accent)}
 .fm-manage{margin-top:.25rem;border-top:1px solid var(--line);border-radius:0 0 .55rem .55rem;font-family:var(--sans)}
-#fileBtn[aria-expanded=true] svg:last-child{transform:rotate(180deg)}*/
-
-
+#fileBtn[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
 </style>
 </head>
 <body>
