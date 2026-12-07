@@ -257,6 +257,8 @@ svg.lucide{display:block;flex:none}
 .ed.nowrap #src::-webkit-scrollbar-thumb{background:var(--line);border-radius:4px}
 .sheet input[type=text],.sheet textarea{width:100%;min-height:44px;border:1px solid var(--line);border-radius:.55rem;background:var(--surface2);color:var(--ink);padding:.6rem .65rem;font:16px/1.4 var(--mono)}
 .sheet textarea{resize:vertical}
+button.ptitle{display:block;max-width:100%;text-align:left;padding:0}
+button.ptitle:hover,button.ptitle:focus-visible{text-decoration:underline dotted;text-underline-offset:3px}
 </style>
 </head>
 <body>
@@ -264,7 +266,7 @@ svg.lucide{display:block;flex:none}
 <header class="top">
   <button class="icon-btn" id="drawerBtn" aria-label="Projects and files"><i data-lucide="panel-left" class="w-5 h-5"></i></button>
   <div class="min-w-0 flex-1">
-    <div class="ptitle truncate" id="projTitle">Untitled</div>
+    <button class="ptitle" id="projTitle" aria-label="Rename project" title="Tap to rename">Untitled</button>
     <div class="status" id="statusWrap" data-state="idle" role="status" aria-live="polite"><span class="dot"></span><span id="status">Starting…</span></div>
   </div>
   <button class="icon-btn" id="themeBtn" aria-pressed="false"></button>
@@ -394,7 +396,6 @@ svg.lucide{display:block;flex:none}
         <select id="bibMode"><option value="bibtex">BibTeX</option><option value="biber">Biber</option><option value="off">None</option></select>
       </label>
       <label><input type="checkbox" id="mkIdx"> Make index (\makeindex)</label>
-      <label><input type="checkbox" id="shellEsc"> Shell escape (--shell-escape)</label>
     </fieldset>
     <fieldset>
       <legend>Editor font</legend>
@@ -530,7 +531,7 @@ const SAMPLE_BIB = String.raw`@book{euler1748,
 }
 `;
 const S = {
-  tex: SAMPLE_TEX, bib: SAMPLE_BIB, tab: 'tex', driver: 'pdftex_bibtex8', bibMode: 'bibtex', makeindex: false, shell: false, edSize: 16, wrap: true, adv: {texFlags: '', bibFlags: '', patches: '', commands: ''},
+  tex: SAMPLE_TEX, bib: SAMPLE_BIB, tab: 'tex', driver: 'pdftex_bibtex8', bibMode: 'bibtex', makeindex: false, edSize: 16, wrap: true, adv: {texFlags: '', bibFlags: '', patches: '', commands: ''},
   ready: false, busy: false, view: 'edit', pdf: null, zoom: 1, dim: false,
   source: 'busytex', base: SOURCES.busytex.base, packs: {}
 };
@@ -580,7 +581,7 @@ const icons = () => lucide.createIcons();
 const P = {list: [], cur: null, file: null};
 const ta = $('#src');
 const ext = p => (p.split('.').pop() || '').toLowerCase();
-const TEXTX = new Set(['tex', 'bib', 'sty', 'cls', 'bst', 'svg', 'txt', 'md', 'bbx', 'cbx']);
+const TEXTX = new Set(['tex', 'bib', 'sty', 'cls', 'bst', 'svg', 'txt', 'md', 'bbx', 'cbx', 'def', 'cfg', 'ldf', 'clo', 'fd', 'tikz', 'csv', 'tsv', 'dat', 'ist', 'bbl']);
 const IMGX = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp']), VIDX = new Set(['mp4', 'webm', 'mov', 'm4v']);
 const isText = p => TEXTX.has(ext(p));
 const fileIcon = p => { const e = ext(p); return IMGX.has(e) ? 'image' : VIDX.has(e) ? 'film' : e === 'svg' ? 'file-code' : ['ttf', 'otf', 'ttc', 'woff', 'woff2'].includes(e) ? 'type' : isText(p) ? 'file-text' : 'box'; };
@@ -595,7 +596,7 @@ async function saveProj() {
   if (!P.cur) return; P.cur.updated = Date.now();
   try { await DB.put('projects', P.cur.id, P.cur); } catch (e) { setStatus('error', 'Could not save: ' + e.message); }
 }
-const PREF_KEYS = ['driver', 'bibMode', 'makeindex', 'shell', 'edSize', 'wrap', 'adv'];
+const PREF_KEYS = ['driver', 'bibMode', 'makeindex', 'edSize', 'wrap', 'adv'];
 const savePrefs = () => kvSet('prefs', Object.fromEntries(PREF_KEYS.map(k => [k, S[k]])));
 function flushEditor() { const f = P.cur && P.file && P.cur.files[P.file]; if (f && f.text !== undefined && !ta.hidden) f.text = ta.value; }
 const mkProject = (name, files) => ({id: uid(), name, files, main: Object.keys(files).find(k => ext(k) === 'tex') || 'main.tex', updated: Date.now(), pdf: null});
@@ -611,6 +612,9 @@ async function initProjects() {
 async function openProject(p) {
   flushEditor(); await saveProj();
   P.cur = p; kvSet('lastProject', p.id);
+  let fixed = 0;
+  for (const [path, f] of Object.entries(p.files)) if (f.blob && f.text === undefined && isText(path)) { p.files[path] = {text: await f.blob.text()}; fixed++; }
+  if (fixed) await saveProj();
   S.pdf = null; pdfDoc = null; $('#pages').replaceChildren(); $('#emptyPrev').hidden = false; $('#saveBtn').disabled = true;
   if (p.pdf) { S.pdf = new Uint8Array(await p.pdf.arrayBuffer()); $('#saveBtn').disabled = false; loadDoc(); }
   P.file = null; openFile(p.main in p.files ? p.main : Object.keys(p.files)[0]);
@@ -701,6 +705,13 @@ fm.addEventListener('click', e => {
 document.addEventListener('click', e => { if (!fm.hidden && !e.target.closest('#fileMenu')) toggleFileMenu(false); });
 
 /* ───────────── drawer ───────────── */
+function renameProject() {
+  if (!P.cur) return;
+  const name = prompt('Rename project', P.cur.name); if (!name || !name.trim()) return;
+  P.cur.name = name.trim(); saveProj();
+  $('#fileName').textContent = P.cur.name + ' / ' + P.file; $('#projTitle').textContent = P.cur.name; renderDrawer();
+}
+$('#projTitle').onclick = renameProject;
 const openDrawer = () => { renderDrawer(); $('#drawer').hidden = false; };
 const closeDrawer = () => { $('#drawer').hidden = true; P.menu = null; };
 $('#drawerBtn').onclick = openDrawer; $('#drawerClose').onclick = closeDrawer;
@@ -746,7 +757,7 @@ $('#drawer').addEventListener('click', async e => {
     const name = prompt('Project name', 'Untitled'); if (!name || !name.trim()) return;
     const p = mkProject(name.trim(), {'main.tex': {text: STARTER}}); P.list.unshift(p); await DB.put('projects', p.id, p); await openProject(p);
   } else if (act === 'renameProj') {
-    const name = prompt('Rename project', P.cur.name); if (name && name.trim()) { P.cur.name = name.trim(); await saveProj(); $('#fileName').textContent = P.cur.name + ' / ' + P.file; $('#projTitle').textContent = P.cur.name; renderDrawer(); }
+    renameProject();
   } else if (act === 'delProj') {
     if (!confirm('Delete project “' + P.cur.name + '” and all its files?')) return;
     const gone = P.cur; await DB.del('projects', gone.id); P.list = P.list.filter(p => p !== gone); P.cur = null;
@@ -779,7 +790,7 @@ $('#drawer').addEventListener('click', async e => {
 $('#upl').onchange = async e => {
   for (const f of e.target.files) {
     const path = uniquePath(f.name);
-    P.cur.files[path] = ext(f.name) === 'svg' ? {text: await f.text()} : {blob: f.slice(0, f.size, f.type || undefined)};
+    P.cur.files[path] = isText(f.name) ? {text: await f.text()} : {blob: f.slice(0, f.size, f.type || undefined)};
   }
   e.target.value = ''; queueSave(); renderDrawer();
 };
@@ -882,7 +893,6 @@ $('#edFontReset').onclick = async () => { await DB.del('kv', 'edFont').catch(() 
 /* ───────────── engine settings, advanced, logs ───────────── */
 $('#bibMode').onchange = e => { S.bibMode = e.target.value; savePrefs(); };
 $('#mkIdx').onchange = e => { S.makeindex = e.target.checked; savePrefs(); };
-$('#shellEsc').onchange = e => { S.shell = e.target.checked; savePrefs(); resetEngine(); };
 $('#setAdv').onclick = () => {
   closeDialog($('#settings'));
   $('#advTex').value = S.adv.texFlags; $('#advBib').value = S.adv.bibFlags; $('#advPatch').value = S.adv.patches; $('#advCmd').value = S.adv.commands;
@@ -898,7 +908,6 @@ const splitArgs = str => (String(str || '').match(/"[^"]*"|'[^']*'|\S+/g) || [])
 async function patchedPipeline(blob, eng) {
   let t = await blob.text(); const notes = [], q = a => a.map(x => JSON.stringify(x)).join(', ');
   const count = re => (t.match(re) || []).length;
-  if (S.shell) { const n = count(/--no-shell-escape/g); t = t.replace(/--no-shell-escape/g, '--shell-escape'); notes.push('shell-escape x' + n); }
   const tf = splitArgs(S.adv.texFlags);
   if (tf.length) { const re = /(['"])--interaction\1/g, n = count(re); t = t.replace(re, m => q(tf) + ', ' + m); notes.push('TeX flags x' + n); }
   const bf = splitArgs(S.adv.bibFlags);
@@ -1086,7 +1095,7 @@ function closeDialog(d) { if (d.open) d.close(); }
 
 /* ───────────── settings dialog ───────────── */
 async function openSettings() {
-  $('#bibMode').value = S.bibMode; $('#mkIdx').checked = S.makeindex; $('#shellEsc').checked = S.shell;
+  $('#bibMode').value = S.bibMode; $('#mkIdx').checked = S.makeindex;
   const list = $('#assetList'); list.replaceChildren();
   const names = (await DB.keys('assets').catch(() => [])).sort();
   for (const n of names) {
@@ -1248,7 +1257,7 @@ async function onRun() {
     const useBib = S.bibMode === 'bibtex' && /\\bibliography\s*\{/.test(mainText);
     const useBiber = S.bibMode === 'biber' && /\\(addbibresource|bibliography)\b/.test(mainText);
     const files = await collectFiles();
-    const res = await engine.compile({files, main_tex_path: P.cur.main, bibtex: useBib, biber: useBiber, makeindex: S.makeindex && /\\(makeindex|printindex)\b/.test(mainText), shell_escape: S.shell, commands: S.adv.commands.split('\n').map(x => x.trim()).filter(Boolean), verbose: 'silent', driver: S.driver});
+    const res = await engine.compile({files, main_tex_path: P.cur.main, bibtex: useBib, biber: useBiber, makeindex: S.makeindex && /\\(makeindex|printindex)\b/.test(mainText), commands: S.adv.commands.split('\n').map(x => x.trim()).filter(Boolean), verbose: 'silent', driver: S.driver});
     const text = logText(res);
     $('#rawlog').textContent = text || '(the engine returned no log)'; pushLog(text || '(no log)');
     const pdf = res.pdf && res.pdf.length ? new Uint8Array(res.pdf) : null;
