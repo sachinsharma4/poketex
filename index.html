@@ -5,7 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f9fafc">
-<title>Pocket TeX</title>
+<title>pokeTeX</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="48x48" href="icons/favicon-48.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="pokeTeX">
+<meta name="description" content="Write LaTeX and BibTeX documents and compile them to PDF entirely in your browser.">
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <script>tailwind.config = {corePlugins: {preflight: false}};</script>
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -337,7 +344,7 @@ button.ptitle:hover,button.ptitle:focus-visible{text-decoration:underline dotted
 <div id="drawer" class="fixed inset-0 z-40 flex" hidden>
   <aside class="w-[min(23rem,92vw)] h-full bg-[color:var(--surface)] text-[color:var(--ink)] border-r border-[color:var(--line)] flex flex-col shadow-2xl pt-[env(safe-area-inset-top)]">
     <div class="flex items-center gap-1 pl-4 pr-2 h-14 border-b border-[color:var(--line)] shrink-0">
-      <span class="brand flex-1">Pocket <span class="tex">T<i>E</i>X</span></span>
+      <img src="icons/icon-192.png" alt="" width="30" height="30" style="border-radius:8px;margin-right:.55rem"><span class="brand flex-1">poke<span class="tex">T<i>E</i>X</span></span>
       <button class="icon-btn" id="menuBtn" aria-label="Engine and storage"><i data-lucide="settings" class="w-5 h-5"></i></button>
       <button class="icon-btn" id="drawerClose" aria-label="Close"><i data-lucide="x" class="w-5 h-5"></i></button>
     </div>
@@ -355,7 +362,7 @@ button.ptitle:hover,button.ptitle:focus-visible{text-decoration:underline dotted
 <dialog id="setup" aria-labelledby="setupTitle">
   <div class="sheet">
     <h2 id="setupTitle">Download the typesetting engine</h2>
-    <p>Pocket TeX compiles on your device. It needs the TeX engine and its base files once. They are saved in this browser (IndexedDB), so later launches work offline.</p>
+    <p>pokeTeX compiles on your device. It needs the TeX engine and its base files once. They are saved in this browser (IndexedDB), so later launches work offline.</p>
     <label class="f">Source
       <select id="srcSel"></select>
     </label>
@@ -499,7 +506,7 @@ const SAMPLE_TEX = String.raw`\documentclass[11pt]{article}
 \usepackage{amsmath}
 
 \title{A Small Note on Euler's Identity}
-\author{Pocket \TeX{}}
+\author{poke\TeX{}}
 \date{\today}
 
 \begin{document}
@@ -843,7 +850,7 @@ async function exportProjects(list) {
     } else {
       const all = [];
       for (let i = 0; i < list.length; i++) (await entriesOf(list[i])).forEach(x => all.push({name: names[i] + '/' + x.path, data: x.data}));
-      dlBlob(makeZip(all), list.length > 1 ? 'pocket-tex-projects.zip' : names[0] + '.zip');
+      dlBlob(makeZip(all), list.length > 1 ? 'poketex-projects.zip' : names[0] + '.zip');
     }
     closeDrawer(); toast('Exported ' + list.length + ' project' + (list.length > 1 ? 's' : ''));
   } catch (e) { if (e.name !== 'AbortError') setStatus('error', 'Export failed: ' + e.message); }
@@ -931,7 +938,7 @@ $('#logExport').onclick = () => {
   const cur = $('#rawlog').textContent;
   if (!LOGS.length && !cur) { toast('No logs to export'); return; }
   const body = LOGS.length ? LOGS.map(l => '===== ' + new Date(l.t).toISOString() + ' · ' + l.project + ' =====\n' + l.text).join('\n\n') : cur;
-  dlBlob(new Blob([body], {type: 'text/plain'}), 'pocket-tex-log-' + new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.txt');
+  dlBlob(new Blob([body], {type: 'text/plain'}), 'poketex-log-' + new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.txt');
 };
 $('#logClear').onclick = () => {
   LOGS = []; kvSet('logs', []); engine.log = ''; $('#rawlog').textContent = ''; $('#problems').replaceChildren(); $('#badge').hidden = true; toast('Logs cleared');
@@ -1364,6 +1371,7 @@ function toast(msg) {
 
 /* ───────────── boot ───────────── */
 (async function boot() {
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
   DB.del('assets', 'tailwind.js').catch(() => {}); DB.del('assets', 'lucide.min.js').catch(() => {});
   theme = await kvGet('theme', 'auto');
   S.dim = await kvGet('dim', false); $('#dimBtn').setAttribute('aria-pressed', S.dim);
