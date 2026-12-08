@@ -292,6 +292,24 @@ html,body{touch-action:manipulation}
 .xi b{display:block;font-size:.92rem}
 .xi small{color:var(--muted);font-size:.78rem}
 .xi[hidden]{display:none}
+/* ---- no page scroll, no overflow, mobile-safe sizing ---- */
+html,body{overflow:hidden;overscroll-behavior:none;max-width:100%}
+body{position:fixed;left:0;right:0;top:var(--vt,0px);width:100%;height:var(--vh,100dvh)}
+.panes,.pane,.desk,.ed,#paneLog{min-width:0;max-width:100%}
+.desk{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#paneLog{overflow-x:hidden;overscroll-behavior:contain}
+#rawlog,.problems .m{overflow-wrap:anywhere}
+#runBtn{flex:none;min-width:7rem}
+.viewbar{overflow-x:auto;scrollbar-width:none}
+.viewbar::-webkit-scrollbar{display:none}
+.viewbar>*{flex:none}
+.viewbar .grow{flex:1 0 0}
+.tools{-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+@media (max-width:899px){
+  .bar .opts{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+  .bar .opts::-webkit-scrollbar{display:none}
+  .bar .opts>*{flex:none}
+}
 </style>
 </head>
 <body>
@@ -1227,6 +1245,18 @@ $('#exp').addEventListener('click', e => {
 });
 $('#expClose').onclick = () => closeDialog($('#exp'));
 
+/* ───────────── keep the layout pinned to the visible viewport ───────────── */
+(() => {
+  const vv = window.visualViewport, root = document.documentElement.style;
+  const fit = () => {
+    root.setProperty('--vh', (vv ? vv.height : innerHeight) + 'px');
+    root.setProperty('--vt', (vv ? vv.offsetTop : 0) + 'px');
+    if (window.scrollY || window.scrollX) window.scrollTo(0, 0);
+  };
+  if (vv) { vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); }
+  window.addEventListener('resize', fit); window.addEventListener('scroll', () => window.scrollTo(0, 0)); fit();
+})();
+
 /* ───────────── no page zoom ───────────── */
 ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault()));
 document.addEventListener('dblclick', e => { if (!e.target.closest('textarea,input')) e.preventDefault(); });
@@ -1545,6 +1575,7 @@ function setRunning(on) {
 async function onRun() {
   if (S.busy) { await resetEngine(); setRunning(false); setStatus('idle', 'Stopped'); return; }
   if (!S.ready) { openSetup(); return; }
+  if (document.activeElement === ta) ta.blur();
   setRunning(true); flushEditor(); await saveProj(); engine.log = '';
   const t0 = performance.now();
   try {
