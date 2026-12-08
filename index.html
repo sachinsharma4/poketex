@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f9fafc">
 <title>pokeTeX</title>
@@ -266,6 +266,32 @@ svg.lucide{display:block;flex:none}
 .sheet textarea{resize:vertical}
 button.ptitle{display:block;max-width:100%;text-align:left;padding:0}
 button.ptitle:hover,button.ptitle:focus-visible{text-decoration:underline dotted;text-underline-offset:3px}
+html,body{touch-action:manipulation}
+.opts select{font-size:16px}
+.tools{display:flex;align-items:center;gap:.15rem;padding:.25rem .6rem;border-bottom:1px solid var(--line);background:var(--surface);overflow-x:auto;scrollbar-width:none}
+.tools::-webkit-scrollbar{display:none}
+.tools button{flex:none;min-width:44px;height:40px;display:inline-flex;align-items:center;justify-content:center;gap:.4rem;padding:0 .6rem;border-radius:.5rem;color:var(--muted);font-size:.82rem;white-space:nowrap}
+.tools button:hover:not(:disabled){background:var(--surface2);color:var(--ink)}
+.tools button:disabled{opacity:.35;cursor:default}
+.tools svg{width:18px;height:18px}
+.sep{flex:none;width:1px;height:20px;background:var(--line);margin:0 .2rem}
+.vlist{display:flex;flex-direction:column;gap:.5rem}
+.vi{border:1px solid var(--line);border-radius:.7rem;padding:.7rem .8rem;background:var(--surface2)}
+.vh{display:flex;justify-content:space-between;gap:.6rem;align-items:baseline}
+.vh b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vt,.vm{color:var(--muted);font-size:.78rem}
+.vm{margin-top:.25rem;display:flex;flex-wrap:wrap;gap:.35rem;align-items:center}
+.vm code{font:12px var(--mono);color:var(--ink);background:var(--surface);padding:.1rem .4rem;border-radius:.35rem}
+.tag{background:var(--accent-soft);color:var(--accent);padding:.05rem .45rem;border-radius:.4rem;font-size:.7rem;font-weight:600}
+.va{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.6rem}
+.va button{min-height:38px;padding:0 .75rem;border-radius:.5rem;border:1px solid var(--line);background:var(--surface);font-size:.8rem}
+.va button.pr{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:600}
+.xl{display:flex;flex-direction:column;gap:.45rem}
+.xi{display:flex;align-items:center;gap:.8rem;text-align:left;width:100%;min-height:58px;padding:.5rem .85rem;border:1px solid var(--line);border-radius:.7rem;background:var(--surface2)}
+.xi svg{width:20px;height:20px;flex:none;color:var(--accent)}
+.xi b{display:block;font-size:.92rem}
+.xi small{color:var(--muted);font-size:.78rem}
+.xi[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -302,6 +328,16 @@ button.ptitle:hover,button.ptitle:focus-visible{text-decoration:underline dotted
         <button id="wrapBtn" aria-pressed="true" aria-label="Wrap lines" title="Wrap lines"><i data-lucide="wrap-text"></i></button>
       </div>
       <div id="fileMenu" role="listbox" aria-label="Files in this project" hidden></div>
+    </div>
+    <div class="tools" role="toolbar" aria-label="Editing tools">
+      <button id="undoBtn" aria-label="Undo" title="Undo" disabled><i data-lucide="undo-2"></i></button>
+      <button id="redoBtn" aria-label="Redo" title="Redo" disabled><i data-lucide="redo-2"></i></button>
+      <span class="sep"></span>
+      <button id="copyBtn" aria-label="Copy selection or file" title="Copy"><i data-lucide="copy"></i></button>
+      <button id="pasteBtn" aria-label="Paste" title="Paste"><i data-lucide="clipboard-paste"></i></button>
+      <span class="sep"></span>
+      <button id="fmtBtn" aria-label="Beautify code" title="Beautify"><i data-lucide="sparkles"></i><span>Beautify</span></button>
+      <button id="histBtn" aria-label="Version history" title="Version history"><i data-lucide="history"></i><span>History</span></button>
     </div>
     <div class="ed"><textarea id="src" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Source"></textarea><pre id="hl" aria-hidden="true"></pre></div>
     <div id="svgPrev" class="h-40 shrink-0 border-t border-[color:var(--line)] bg-[color:var(--surface2)] grid place-items-center p-2 overflow-auto" hidden></div>
@@ -394,6 +430,31 @@ button.ptitle:hover,button.ptitle:focus-visible{text-decoration:underline dotted
   </div>
 </dialog>
 
+<dialog id="hist" aria-labelledby="histTitle">
+  <div class="sheet">
+    <h2 id="histTitle">Version history</h2>
+    <p class="small" id="histWork"></p>
+    <div class="row"><button class="btn primary" id="histSave"><i data-lucide="save"></i>Save version</button><button class="btn" id="histClose">Close</button></div>
+    <ul class="vlist" id="histList"></ul>
+  </div>
+</dialog>
+
+<dialog id="exp" aria-labelledby="expTitle">
+  <div class="sheet">
+    <h2 id="expTitle">Export</h2>
+    <div class="xl">
+      <button class="xi" data-x="folder"><i data-lucide="folder-down"></i><span><b>Project to a folder</b><small>Write every file into a folder you choose</small></span></button>
+      <button class="xi" data-x="zip"><i data-lucide="file-archive"></i><span><b>Project as ZIP</b><small>One archive with all files and the last PDF</small></span></button>
+      <button class="xi" data-x="file"><i data-lucide="file-down"></i><span><b>Current file</b><small id="expFile">The file open in the editor</small></span></button>
+      <button class="xi" data-x="pdf"><i data-lucide="file-text"></i><span><b>Compiled PDF</b><small>The most recent successful compile</small></span></button>
+      <button class="xi" data-x="hist"><i data-lucide="history"></i><span><b>Version history (JSON)</b><small>Every version with its SHA-256 hashes</small></span></button>
+      <button class="xi" data-x="all"><i data-lucide="package"></i><span><b>All projects to a folder</b><small>Each project in its own subfolder</small></span></button>
+      <button class="xi" data-x="allzip"><i data-lucide="package-plus"></i><span><b>All projects as ZIP</b><small>One archive, one folder per project</small></span></button>
+    </div>
+    <div class="row"><button class="btn" id="expClose">Close</button></div>
+  </div>
+</dialog>
+
 <dialog id="settings" aria-labelledby="setTitle">
   <div class="sheet">
     <h2 id="setTitle">Engine and storage</h2>
@@ -476,8 +537,8 @@ const fmt = b => b >= 1e9 ? (b/1e9).toFixed(2)+' GB' : b >= 1e6 ? (b/1e6).toFixe
 const DB = (() => {
   let p;
   const open = () => p || (p = new Promise((res, rej) => {
-    const r = indexedDB.open('pocket-tex', 2);
-    r.onupgradeneeded = () => { ['assets', 'kv', 'projects'].forEach(n => { if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n); }); };
+    const r = indexedDB.open('pocket-tex', 3);
+    r.onupgradeneeded = () => { ['assets', 'kv', 'projects', 'objects', 'versions'].forEach(n => { if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n); }); };
     r.onsuccess = () => res(r.result);
     r.onerror = () => rej(r.error);
   }));
@@ -495,6 +556,7 @@ const DB = (() => {
     put: (s, k, v) => run(s, 'readwrite', o => o.put(v, k)),
     del: (s, k) => run(s, 'readwrite', o => o.delete(k)),
     keys: s => run(s, 'readonly', o => o.getAllKeys()),
+    range: (s, lo, hi) => run(s, 'readonly', o => o.getAll(IDBKeyRange.bound(lo, hi))),
     clear: s => run(s, 'readwrite', o => o.clear())
   };
 })();
@@ -627,12 +689,12 @@ async function openProject(p) {
   P.file = null; openFile(p.main in p.files ? p.main : Object.keys(p.files)[0]);
 }
 function openFile(path) {
-  flushEditor(); P.file = path; const f = P.cur.files[path];
+  flushEditor(); commitEdit(); P.file = path; const f = P.cur.files[path];
   $('#fileName').textContent = P.cur.name + ' / ' + path; $('#projTitle').textContent = P.cur.name;
   $('#svgPrev').hidden = true; $('#assetView').hidden = true;
-  if (f && f.text !== undefined) { ta.hidden = false; $('#cursor').hidden = false; ta.value = f.text; ta.scrollTop = 0; paintHL(); if (ext(path) === 'svg') previewSvg(); }
+  if (f && f.text !== undefined) { ta.hidden = false; $('#cursor').hidden = false; ta.value = f.text; ta.scrollTop = 0; paintHL(); initHist(); if (ext(path) === 'svg') previewSvg(); }
   else { ta.hidden = true; $('#cursor').hidden = true; showAsset(path, f); }
-  renderDrawer(); updateCursor();
+  renderDrawer(); updateCursor(); syncTools();
 }
 function previewSvg() {
   const box = $('#svgPrev'); box.hidden = false;
@@ -748,8 +810,8 @@ function renderDrawer() {
     '<h3 class="' + H + '">Projects</h3><ul class="px-2 flex flex-col gap-1">' + projs + '</ul>' +
     '<div class="flex flex-wrap gap-2 px-3 pt-3"><button data-act="newProj" class="' + PILL + '"><i data-lucide="folder-plus" class="w-4 h-4"></i>New project</button>' +
     '<button data-act="openFolder" class="' + PILL + '"><i data-lucide="folder-open" class="w-4 h-4"></i>Open folder</button>' +
-    '<button data-act="exportOne" class="' + PILL + '"><i data-lucide="package" class="w-4 h-4"></i>Export</button>' +
-    '<button data-act="exportAll" class="' + PILL + '"><i data-lucide="package-plus" class="w-4 h-4"></i>Export all</button></div>' +
+    '<button data-act="export" class="' + PILL + '"><i data-lucide="package" class="w-4 h-4"></i>Export…</button>' +
+    '<button data-act="history" class="' + PILL + '"><i data-lucide="history" class="w-4 h-4"></i>History</button></div>' +
     '<h3 class="' + H + ' mt-2">Files · ' + paths.length + '</h3><ul class="px-2 flex flex-col">' + files + '</ul>' +
     '<p class="text-xs text-[color:var(--muted)] px-4 py-4">PNG, JPG, PDF figures, TTF/OTF fonts and SVG are used when compiling (SVG becomes a PNG of the same name). Uploads go to the project root. Video and 3D models are stored and exported only.</p>';
   icons();
@@ -767,7 +829,7 @@ $('#drawer').addEventListener('click', async e => {
     renameProject();
   } else if (act === 'delProj') {
     if (!confirm('Delete project “' + P.cur.name + '” and all its files?')) return;
-    const gone = P.cur; await DB.del('projects', gone.id); P.list = P.list.filter(p => p !== gone); P.cur = null;
+    const gone = P.cur; await DB.del('projects', gone.id); await purgeVersions(gone.id); P.list = P.list.filter(p => p !== gone); P.cur = null;
     if (!P.list.length) { const p = mkProject('Untitled', {'main.tex': {text: STARTER}}); P.list.push(p); await DB.put('projects', p.id, p); }
     await openProject(P.list[0]);
   } else if (act === 'openFile') { openFile(path); closeDrawer(); setView('edit'); }
@@ -775,7 +837,7 @@ $('#drawer').addEventListener('click', async e => {
     const to = prompt('Rename file (use / for folders)', path); const np = to && to.trim().replace(/^\/+/, '');
     if (!np || np === path) return;
     if (P.cur.files[np]) { alert('A file named ' + np + ' already exists.'); return; }
-    flushEditor(); P.cur.files[np] = P.cur.files[path]; delete P.cur.files[path];
+    flushEditor(); P.cur.files[np] = P.cur.files[path]; delete P.cur.files[path]; moveHist(path, np);
     if (P.cur.main === path) P.cur.main = np;
     const was = P.file === path; P.menu = null; queueSave(); if (was) openFile(np); else renderDrawer();
   }
@@ -791,8 +853,8 @@ $('#drawer').addEventListener('click', async e => {
     P.cur.files[name] = {text: ext(name) === 'svg' ? SVG_STARTER : ''}; queueSave(); openFile(name); closeDrawer(); setView('edit');
   } else if (act === 'upload') $('#upl').click();
   else if (act === 'openFolder') importFolder();
-  else if (act === 'exportOne') exportProjects([P.cur]);
-  else if (act === 'exportAll') exportProjects(P.list);
+  else if (act === 'export') { closeDrawer(); openExport(); }
+  else if (act === 'history') { closeDrawer(); openHistory(); }
 });
 $('#upl').onchange = async e => {
   for (const f of e.target.files) {
@@ -840,11 +902,11 @@ async function writeTo(dir, entries) {
     await w.write(e.data); await w.close();
   }
 }
-async function exportProjects(list) {
+async function exportProjects(list, forceZip) {
   flushEditor(); await saveProj();
   const used = new Set(), names = list.map(p => { const b = safe(p.name); let n = b, i = 2; while (used.has(n)) n = b + '-' + i++; used.add(n); return n; });
   try {
-    if (window.showDirectoryPicker) {
+    if (window.showDirectoryPicker && !forceZip) {
       const root = await showDirectoryPicker({mode: 'readwrite'});
       for (let i = 0; i < list.length; i++) await writeTo(await root.getDirectoryHandle(names[i], {create: true}), await entriesOf(list[i]));
     } else {
@@ -943,6 +1005,235 @@ $('#logExport').onclick = () => {
 $('#logClear').onclick = () => {
   LOGS = []; kvSet('logs', []); engine.log = ''; $('#rawlog').textContent = ''; $('#problems').replaceChildren(); $('#badge').hidden = true; toast('Logs cleared');
 };
+
+/* ───────────── undo / redo ───────────── */
+const HIST = new Map(); let hT;
+const hkey = () => P.cur.id + ':' + P.file;
+const snap = () => ({v: ta.value, a: ta.selectionStart, b: ta.selectionEnd});
+function initHist() { const k = hkey(); if (!HIST.has(k)) HIST.set(k, {s: [snap()], i: 0}); }
+function commitEdit() {
+  clearTimeout(hT);
+  if (!P.cur || !P.file || ta.hidden) return;
+  const h = HIST.get(hkey()); if (!h || h.s[h.i].v === ta.value) return;
+  h.s.length = h.i + 1; h.s.push(snap()); if (h.s.length > 300) h.s.shift(); h.i = h.s.length - 1; syncUndo();
+}
+function moveHist(a, b) { const ka = P.cur.id + ':' + a; if (HIST.has(ka)) { HIST.set(P.cur.id + ':' + b, HIST.get(ka)); HIST.delete(ka); } }
+function applySnap(st) { ta.value = st.v; ta.setSelectionRange(st.a, st.b); ta.dispatchEvent(new Event('input')); updateCursor(); }
+function undo() { commitEdit(); const h = !ta.hidden && HIST.get(hkey()); if (!h || h.i <= 0) return; h.i--; applySnap(h.s[h.i]); syncUndo(); }
+function redo() { const h = !ta.hidden && HIST.get(hkey()); if (!h || h.i >= h.s.length - 1) return; h.i++; applySnap(h.s[h.i]); syncUndo(); }
+function setText(text) { commitEdit(); ta.value = text; ta.dispatchEvent(new Event('input')); commitEdit(); }
+function syncUndo() {
+  const h = !ta.hidden && P.cur && P.file && HIST.get(hkey()), dirty = h && h.s[h.i].v !== ta.value;
+  $('#undoBtn').disabled = !(h && (h.i > 0 || dirty)); $('#redoBtn').disabled = !(h && h.i < h.s.length - 1);
+}
+function syncTools() {
+  const editable = !ta.hidden, l = langOf(P.file);
+  $('#copyBtn').disabled = $('#pasteBtn').disabled = !editable;
+  $('#fmtBtn').disabled = !(editable && (l === 'tex' || l === 'bib'));
+  syncUndo();
+}
+ta.addEventListener('input', () => { clearTimeout(hT); hT = setTimeout(commitEdit, 500); syncUndo(); });
+$('#undoBtn').onclick = undo; $('#redoBtn').onclick = redo;
+ta.addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey)) return; const k = e.key.toLowerCase();
+  if (k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); } else if (k === 'y') { e.preventDefault(); redo(); }
+});
+
+/* ───────────── copy / paste ───────────── */
+$('#copyBtn').onclick = async () => {
+  const a = ta.selectionStart, b = ta.selectionEnd, sel = a !== b, txt = sel ? ta.value.slice(a, b) : ta.value;
+  try { await navigator.clipboard.writeText(txt); }
+  catch { if (!sel) ta.select(); document.execCommand('copy'); }
+  toast(sel ? 'Copied selection' : 'Copied whole file');
+};
+$('#pasteBtn').onclick = async () => {
+  try {
+    const txt = await navigator.clipboard.readText(); if (!txt) { toast('Clipboard is empty'); return; }
+    ta.focus(); const a = ta.selectionStart, b = ta.selectionEnd;
+    ta.setRangeText(txt, a, b, 'end'); ta.dispatchEvent(new Event('input')); updateCursor();
+  } catch { toast('Paste was blocked. Long-press in the editor to paste.'); }
+};
+
+/* ───────────── beautify ───────────── */
+function beautifyTex(src) {
+  const RAW = /^(verbatim\*?|Verbatim\*?|lstlisting|minted|comment|alltt)$/;
+  const strip = t => t.replace(/(^|[^\\])%.*$/, '$1');
+  const lines = src.replace(/\r\n?/g, '\n').split('\n'), out = []; let depth = 0, raw = null, blank = 0;
+  for (const line of lines) {
+    if (raw) { out.push(line); if (line.includes('\\end{' + raw + '}')) { raw = null; depth = Math.max(0, depth - 1); } continue; }
+    const t = line.trim();
+    if (!t) { if (++blank <= 1) out.push(''); continue; }
+    blank = 0;
+    const code = strip(t);
+    const opens = (code.match(/\\begin\{(?!document\})[^}]*\}|(?<!\\)\\\[/g) || []).length;
+    const closes = (code.match(/\\end\{(?!document\})[^}]*\}|(?<!\\)\\\]/g) || []).length;
+    const lead = /^(\\end\{(?!document\})[^}]*\}|\\\])/.test(code) ? 1 : 0;
+    out.push('  '.repeat(Math.max(0, depth - lead)) + t);
+    depth = Math.max(0, depth + opens - closes);
+    const m = /\\begin\{([^}]*)\}/.exec(code);
+    if (m && RAW.test(m[1]) && !code.includes('\\end{' + m[1] + '}')) raw = m[1];
+  }
+  while (out.length && out[out.length - 1] === '') out.pop();
+  return out.join('\n') + '\n';
+}
+function beautifyBib(src) {
+  const lines = src.replace(/\r\n?/g, '\n').split('\n'), out = []; let depth = 0, fields = [];
+  const flush = () => {
+    const w = Math.max(0, ...fields.filter(f => f.k).map(f => f.k.length));
+    for (const f of fields) out.push(f.k ? '  ' + f.k.padEnd(w) + ' = ' + f.v : '    ' + f.v);
+    fields = [];
+  };
+  const delta = s => { let d = 0; for (let i = 0; i < s.length; i++) { const c = s[i]; if (c === '\\') { i++; continue; } if (c === '{') d++; else if (c === '}') d--; } return d; };
+  for (const raw of lines) {
+    const t = raw.trim();
+    if (depth === 0) {
+      if (fields.length) flush();
+      if (!t) { if (out.length && out[out.length - 1] !== '') out.push(''); continue; }
+      if (t.startsWith('@') && out.length && out[out.length - 1] !== '') out.push('');
+      out.push(t); depth += delta(t); continue;
+    }
+    const d = delta(t);
+    if (/^\}/.test(t) && depth + d <= 0) { flush(); out.push(t); depth += d; continue; }
+    if (!t) continue;
+    const m = depth === 1 && /^([A-Za-z_-]+)\s*=\s*(.*)$/.exec(t);
+    fields.push(m ? {k: m[1], v: m[2]} : {k: '', v: t}); depth += d;
+  }
+  if (fields.length) flush();
+  while (out.length && out[out.length - 1] === '') out.pop();
+  return out.join('\n') + '\n';
+}
+$('#fmtBtn').onclick = () => {
+  const l = langOf(P.file), src = ta.value;
+  const out = l === 'tex' ? beautifyTex(src) : l === 'bib' ? beautifyBib(src) : null;
+  if (out === null) return;
+  if (out === src) { toast('Already tidy'); return; }
+  const top = ta.scrollTop; setText(out); ta.scrollTop = top; toast('Formatted. Undo restores the original.');
+};
+
+/* ───────────── version history (SHA-256) ───────────── */
+const utf8 = new TextEncoder();
+const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+const sha256 = async data => hex(await crypto.subtle.digest('SHA-256', typeof data === 'string' ? utf8.encode(data) : data));
+const blobHashes = new WeakMap();
+async function hashFile(f) {
+  if (f.text !== undefined) return {h: await sha256(f.text), k: 't'};
+  let h = blobHashes.get(f.blob); if (!h) { h = await sha256(await f.blob.arrayBuffer()); blobHashes.set(f.blob, h); }
+  return {h, k: 'b'};
+}
+async function manifestOf(p) {
+  const files = {}, kinds = {};
+  for (const path of Object.keys(p.files).sort()) { const r = await hashFile(p.files[path]); files[path] = r.h; kinds[path] = r.k; }
+  return {hash: await sha256(JSON.stringify({main: p.main, files})), files, kinds};
+}
+const versionsOf = pid => DB.range('versions', pid + '/', pid + '/\uffff');
+async function saveVersion(label) {
+  flushEditor(); const p = P.cur; await saveProj();
+  const m = await manifestOf(p), list = await versionsOf(p.id), last = list[list.length - 1];
+  if (last && last.hash === m.hash) return null;
+  for (const path of Object.keys(m.files)) {
+    const key = m.kinds[path] + ':' + m.files[path];
+    if (!(await DB.get('objects', key))) { const f = p.files[path]; await DB.put('objects', key, {k: m.kinds[path], v: f.text !== undefined ? f.text : f.blob}); }
+  }
+  const t = Date.now(), v = {id: p.id + '/' + String(t).padStart(15, '0'), projId: p.id, hash: m.hash, parent: last ? last.hash : null, t, label: label || 'Snapshot', main: p.main, files: m.files, kinds: m.kinds};
+  await DB.put('versions', v.id, v);
+  if (list.length + 1 > 200) { for (const o of list.slice(0, list.length + 1 - 200)) await DB.del('versions', o.id); await gcObjects(); }
+  return v;
+}
+async function gcObjects() {
+  const keep = new Set();
+  (await DB.range('versions', '', '\uffff')).forEach(v => Object.keys(v.files).forEach(pa => keep.add(v.kinds[pa] + ':' + v.files[pa])));
+  for (const k of await DB.keys('objects')) if (!keep.has(k)) await DB.del('objects', k);
+}
+async function purgeVersions(pid) { for (const v of await versionsOf(pid)) await DB.del('versions', v.id); await gcObjects(); }
+async function loadObjects(v) {
+  const files = {};
+  for (const path of Object.keys(v.files)) {
+    const o = await DB.get('objects', v.kinds[path] + ':' + v.files[path]);
+    if (!o) throw new Error('Stored data for ' + path + ' is missing.');
+    files[path] = o.k === 't' ? {text: o.v} : {blob: o.v};
+  }
+  return files;
+}
+async function restoreVersion(v) {
+  const files = await loadObjects(v), short = v.hash.slice(0, 8);
+  await saveVersion('Before restoring ' + short);
+  P.cur.files = files; P.cur.main = v.main; await saveProj();
+  for (const k of [...HIST.keys()]) if (k.startsWith(P.cur.id + ':')) HIST.delete(k);
+  const keep = P.file in files ? P.file : v.main; P.file = null; openFile(keep);
+  await saveVersion('Restored ' + short);
+}
+async function openHistory() {
+  flushEditor(); const p = P.cur, list = (await versionsOf(p.id)).reverse(), work = (await manifestOf(p)).hash;
+  $('#histWork').textContent = 'Working copy SHA-256: ' + work.slice(0, 16) + '… · ' + list.length + ' saved version' + (list.length === 1 ? '' : 's');
+  const ul = $('#histList'); ul.replaceChildren();
+  if (!list.length) { const li = document.createElement('li'); li.className = 'small'; li.textContent = 'No versions yet. A version is saved automatically after each successful compile, or press Save version.'; ul.append(li); }
+  list.forEach((v, i) => {
+    const par = list[i + 1], pf = par ? par.files : {}; let add = 0, mod = 0, del = 0;
+    for (const k of Object.keys(v.files)) { if (!(k in pf)) add++; else if (pf[k] !== v.files[k]) mod++; }
+    for (const k of Object.keys(pf)) if (!(k in v.files)) del++;
+    const li = document.createElement('li'); li.className = 'vi';
+    const n = Object.keys(v.files).length;
+    li.innerHTML = '<div class="vh"><b>' + esc(v.label) + '</b><span class="vt">' + relTime(v.t) + '</span></div>' +
+      '<div class="vm"><code title="' + v.hash + '">' + v.hash.slice(0, 8) + '</code><span>' + n + ' file' + (n === 1 ? '' : 's') + ' · +' + add + ' ~' + mod + ' −' + del + '</span>' + (v.hash === work ? '<span class="tag">current</span>' : '') + '</div>' +
+      '<div class="va">' + (v.hash === work ? '' : '<button class="pr" data-a="restore" data-id="' + v.id + '">Restore</button>') + '<button data-a="hash" data-id="' + v.id + '">Copy SHA-256</button><button data-a="zip" data-id="' + v.id + '">Export ZIP</button></div>';
+    ul.append(li);
+  });
+  $('#hist').showModal(); icons();
+}
+$('#histList').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-a]'); if (!b) return;
+  const v = await DB.get('versions', b.dataset.id); if (!v) return;
+  try {
+    if (b.dataset.a === 'hash') { await navigator.clipboard.writeText(v.hash); toast('Copied ' + v.hash.slice(0, 12) + '…'); }
+    else if (b.dataset.a === 'zip') {
+      const files = await loadObjects(v), entries = [], sums = [];
+      for (const [path, f] of Object.entries(files)) { entries.push({name: path, data: f.text !== undefined ? utf8.encode(f.text) : new Uint8Array(await f.blob.arrayBuffer())}); sums.push(v.files[path] + '  ' + path); }
+      entries.push({name: 'SHA256SUMS', data: utf8.encode(sums.join('\n') + '\n# version ' + v.hash + '\n')});
+      dlBlob(makeZip(entries), safe(P.cur.name) + '-' + v.hash.slice(0, 8) + '.zip');
+    } else if (b.dataset.a === 'restore') {
+      if (!confirm('Restore version ' + v.hash.slice(0, 8) + '? Your current files are saved as a version first.')) return;
+      await restoreVersion(v); closeDialog($('#hist')); toast('Restored ' + v.hash.slice(0, 8));
+    }
+  } catch (err) { setStatus('error', err.message); }
+});
+$('#histSave').onclick = async () => {
+  const label = prompt('Describe this version (optional)', ''); if (label === null) return;
+  const v = await saveVersion(label.trim() || 'Manual save');
+  if (v) toast('Saved version ' + v.hash.slice(0, 8)); else toast('No changes since the last version');
+  openHistory();
+};
+$('#histClose').onclick = () => closeDialog($('#hist')); $('#histBtn').onclick = openHistory;
+
+/* ───────────── export sheet ───────────── */
+function openExport() {
+  $('[data-x=folder]').hidden = $('[data-x=all]').hidden = !window.showDirectoryPicker;
+  $('#expFile').textContent = P.file || 'The file open in the editor';
+  $('#exp').showModal(); icons();
+}
+async function exportHistory() {
+  const list = await versionsOf(P.cur.id);
+  const out = {project: P.cur.name, algorithm: 'SHA-256', exported: new Date().toISOString(), versions: list.map(v => ({hash: v.hash, parent: v.parent, time: new Date(v.t).toISOString(), label: v.label, main: v.main, files: v.files}))};
+  dlBlob(new Blob([JSON.stringify(out, null, 2)], {type: 'application/json'}), safe(P.cur.name) + '-history.json');
+}
+$('#exp').addEventListener('click', e => {
+  const b = e.target.closest('[data-x]'); if (!b) return; const x = b.dataset.x; flushEditor(); closeDialog($('#exp'));
+  if (x === 'folder') exportProjects([P.cur]);
+  else if (x === 'zip') exportProjects([P.cur], true);
+  else if (x === 'all') exportProjects(P.list);
+  else if (x === 'allzip') exportProjects(P.list, true);
+  else if (x === 'hist') exportHistory();
+  else if (x === 'file') { const f = P.cur.files[P.file]; if (f) dlBlob(f.text !== undefined ? new Blob([f.text], {type: 'text/plain'}) : f.blob, P.file.split('/').pop()); }
+  else if (x === 'pdf') { if (!S.pdf) toast('Compile first to create a PDF'); else dlBlob(new Blob([S.pdf], {type: 'application/pdf'}), safe(P.cur.name) + '.pdf'); }
+});
+$('#expClose').onclick = () => closeDialog($('#exp'));
+
+/* ───────────── no page zoom ───────────── */
+['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault()));
+document.addEventListener('dblclick', e => { if (!e.target.closest('textarea,input')) e.preventDefault(); });
+window.addEventListener('wheel', e => {
+  if (!e.ctrlKey) return; e.preventDefault();
+  if (e.target.closest && e.target.closest('#desk')) setZoom(S.zoom + (e.deltaY < 0 ? .1 : -.1));
+}, {passive: false});
 
 /* ───────────── files sent to the engine ───────────── */
 async function rasterize(svgText) {
@@ -1271,7 +1562,7 @@ async function onRun() {
     const errs = renderProblems(parseProblems(text), !!pdf);
     const secs = ((performance.now() - t0) / 1000).toFixed(1);
     if (pdf) {
-      S.pdf = pdf; P.cur.pdf = new Blob([pdf], {type: 'application/pdf'}); queueSave(); $('#saveBtn').disabled = false; await loadDoc();
+      S.pdf = pdf; P.cur.pdf = new Blob([pdf], {type: 'application/pdf'}); queueSave(); saveVersion('Compiled').catch(() => {}); $('#saveBtn').disabled = false; await loadDoc();
       setStatus(errs ? 'error' : 'ready', (errs ? 'PDF with ' + errs + ' error' + (errs > 1 ? 's' : '') : 'Done') + ' · ' + (S.pages || '?') + ' page' + (S.pages === 1 ? '' : 's') + ' · ' + secs + ' s');
       setView(errs ? 'log' : 'preview');
     } else {

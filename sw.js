@@ -1,6 +1,6 @@
 // pokeTeX service worker: keeps the app shell (and its two CDN scripts) available offline.
 // The TeX engine files live in IndexedDB, not here.
-const VERSION = 'poketex-v1';
+const VERSION = 'poketex-v2';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-48.png'];
 const CDN = ['https://cdn.tailwindcss.com/3.4.17', 'https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js'];
 
